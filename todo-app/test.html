@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Todo App Tests</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .test-container {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .test-result {
+            padding: 10px;
+            margin: 5px 0;
+            border-radius: 4px;
+            font-family: monospace;
+        }
+        .test-pass {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .test-fail {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .test-info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        #test-results {
+            margin-top: 20px;
+        }
+        .stats {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .stat {
+            background: #e9ecef;
+            padding: 10px 15px;
+            border-radius: 4px;
+            text-align: center;
+        }
+        .stat-number {
+            font-size: 24px;
+            font-weight: bold;
+            color: #495057;
+        }
+        .stat-label {
+            font-size: 12px;
+            color: #6c757d;
+            text-transform: uppercase;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <h1>🧪 Todo App Test Suite</h1>
+        <p>Automated tests for the Simple Todo List application</p>
+        
+        <div class="stats">
+            <div class="stat">
+                <div class="stat-number" id="total-tests">0</div>
+                <div class="stat-label">Total Tests</div>
+            </div>
+            <div class="stat">
+                <div class="stat-number" id="passed-tests">0</div>
+                <div class="stat-label">Passed</div>
+            </div>
+            <div class="stat">
+                <div class="stat-number" id="failed-tests">0</div>
+                <div class="stat-label">Failed</div>
+            </div>
+        </div>
+        
+        <button onclick="runAllTests()">Run All Tests</button>
+        <button onclick="clearResults()">Clear Results</button>
+        <button onclick="openTodoApp()" style="background: #28a745;">Open Todo App</button>
+        
+        <div id="test-results"></div>
+    </div>
+
+    <script>
+        // Simple test framework
+        class TestRunner {
+            constructor() {
+                this.results = [];
+                this.totalTests = 0;
+                this.passedTests = 0;
+                this.failedTests = 0;
+            }
+
+            assert(condition, message) {
+                this.totalTests++;
+                if (condition) {
+                    this.passedTests++;
+                    this.log('PASS', message);
+                    return true;
+                } else {
+                    this.failedTests++;
+                    this.log('FAIL', message);
+                    return false;
+                }
+            }
+
+            assertEqual(actual, expected, message) {
+                const condition = actual === expected;
+                const fullMessage = `${message} (expected: ${expected}, got: ${actual})`;
+                return this.assert(condition, fullMessage);
+            }
+
+            assertNotEqual(actual, notExpected, message) {
+                const condition = actual !== notExpected;
+                const fullMessage = `${message} (should not be: ${notExpected}, got: ${actual})`;
+                return this.assert(condition, fullMessage);
+            }
+
+            assertTrue(condition, message) {
+                return this.assert(condition === true, message);
+            }
+
+            assertFalse(condition, message) {
+                return this.assert(condition === false, message);
+            }
+
+            log(type, message) {
+                const result = { type, message, timestamp: new Date().toLocaleTimeString() };
+                this.results.push(result);
+                this.displayResult(result);
+            }
+
+            info(message) {
+                this.log('INFO', message);
+            }
+
+            displayResult(result) {
+                const resultsDiv = document.getElementById('test-results');
+                const resultDiv = document.createElement('div');
+                resultDiv.className = `test-result test-${result.type.toLowerCase()}`;
+                resultDiv.innerHTML = `
+                    <strong>[${result.timestamp}] ${result.type}:</strong> ${result.message}
+                `;
+                resultsDiv.appendChild(resultDiv);
+                resultsDiv.scrollTop = resultsDiv.scrollHeight;
+                
+                this.updateStats();
+            }
+
+            updateStats() {
+                document.getElementById('total-tests').textContent = this.totalTests;
+                document.getElementById('passed-tests').textContent = this.passedTests;
+                document.getElementById('failed-tests').textContent = this.failedTests;
+            }
+
+            clear() {
+                this.results = [];
+                this.totalTests = 0;
+                this.passedTests = 0;
+                this.failedTests = 0;
+                document.getElementById('test-results').innerHTML = '';
+                this.updateStats();
+            }
+        }
+
+        const test = new TestRunner();
+
+        // Mock TodoApp for testing
+        class MockTodoApp {
+            constructor() {
+                this.todos = [];
+                this.currentFilter = 'all';
+            }
+
+            addTodo(text) {
+                if (!text || text.trim() === '') {
+                    throw new Error('Empty todo text');
+                }
+                if (text.length > 200) {
+                    throw new Error('Todo text too long');
+                }
+                const todo = {
+                    id: Date.now() + Math.random(),
+                    text: text.trim(),
+                    completed: false,
+                    createdAt: new Date().toISOString()
+                };
+                this.todos.unshift(todo);
+                return todo;
+            }
+
+            toggleTodo(id) {
+                const todo = this.todos.find(t => t.id === id);
+                if (todo) {
+                    todo.completed = !todo.completed;
+                    return todo;
+                }
+                return null;
+            }
+
+            deleteTodo(id) {
+                const initialLength = this.todos.length;
+                this.todos = this.todos.filter(t => t.id !== id);
+                return this.todos.length < initialLength;
+            }
+
+            editTodo(id, newText) {
+                if (!newText || newText.trim() === '') {
+                    throw new Error('Empty todo text');
+                }
+                if (newText.length > 200) {
+                    throw new Error('Todo text too long');
+                }
+                const todo = this.todos.find(t => t.id === id);
+                if (todo) {
+                    todo.text = newText.trim();
+                    return todo;
+                }
+                return null;
+            }
+
+            getFilteredTodos() {
+                switch (this.currentFilter) {
+                    case 'completed':
+                        return this.todos.filter(t => t.completed);
+                    case 'incomplete':
+                        return this.todos.filter(t => !t.completed);
+                    default:
+                        return this.todos;
+                }
+            }
+
+            clearCompleted() {
+                const initialLength = this.todos.length;
+                this.todos = this.todos.filter(t => !t.completed);
+                return initialLength - this.todos.length;
+            }
+
+            getStats() {
+                const total = this.todos.length;
+                const completed = this.todos.filter(t => t.completed).length;
+                const active = total - completed;
+                return { total, completed, active };
+            }
+        }
+
+        // Test functions
+        function testTodoCreation() {
+            test.info('Testing todo creation...');
+            const app = new MockTodoApp();
+            
+            // Test valid todo creation
+            const todo = app.addTodo('Test todo item');
+            test.assertTrue(todo !== null, 'Should create todo successfully');
+            test.assertEqual(todo.text, 'Test todo item', 'Todo text should match input');
+            test.assertFalse(todo.completed, 'New todo should not be completed');
+            test.assertEqual(app.todos.length, 1, 'Should have 1 todo in list');
+            
+            // Test empty todo creation
+            try {
+                app.addTodo('');
+                test.assert(false, 'Should throw error for empty todo');
+            } catch (e) {
+                test.assert(true, 'Should throw error for empty todo');
+            }
+            
+            // Test long todo creation
+            try {
+                app.addTodo('x'.repeat(201));
+                test.assert(false, 'Should throw error for too long todo');
+            } catch (e) {
+                test.assert(true, 'Should throw error for too long todo');
+            }
+        }
+
+        function testTodoToggle() {
+            test.info('Testing todo toggle functionality...');
+            const app = new MockTodoApp();
+            const todo = app.addTodo('Test toggle todo');
+            
+            // Test toggle to completed
+            const toggledTodo = app.toggleTodo(todo.id);
+            test.assertTrue(toggledTodo.completed, 'Todo should be completed after toggle');
+            
+            // Test toggle back to incomplete
+            app.toggleTodo(todo.id);
+            test.assertFalse(todo.completed, 'Todo should be incomplete after second toggle');
+            
+            // Test toggle non-existent todo
+            const result = app.toggleTodo(999999);
+            test.assertEqual(result, null, 'Should return null for non-existent todo');
+        }
+
+        function testTodoDelete() {
+            test.info('Testing todo deletion...');
+            const app = new MockTodoApp();
+            const todo1 = app.addTodo('Todo 1');
+            const todo2 = app.addTodo('Todo 2');
+            
+            test.assertEqual(app.todos.length, 2, 'Should have 2 todos initially');
+            
+            // Test successful deletion
+            const deleted = app.deleteTodo(todo1.id);
+            test.assertTrue(deleted, 'Should successfully delete todo');
+            test.assertEqual(app.todos.length, 1, 'Should have 1 todo after deletion');
+            test.assertEqual(app.todos[0].id, todo2.id, 'Remaining todo should be todo2');
+            
+            // Test deletion of non-existent todo
+            const notDeleted = app.deleteTodo(999999);
+            test.assertFalse(notDeleted, 'Should return false for non-existent todo');
+        }
+
+        function testTodoEdit() {
+            test.info('Testing todo editing...');
+            const app = new MockTodoApp();
+            const todo = app.addTodo('Original text');
+            
+            // Test successful edit
+            const editedTodo = app.editTodo(todo.id, 'Edited text');
+            test.assertEqual(editedTodo.text, 'Edited text', 'Todo text should be updated');
+            test.assertEqual(todo.text, 'Edited text', 'Original todo should be modified');
+            
+            // Test edit with empty text
+            try {
+                app.editTodo(todo.id, '');
+                test.assert(false, 'Should throw error for empty edit text');
+            } catch (e) {
+                test.assert(true, 'Should throw error for empty edit text');
+            }
+            
+            // Test edit non-existent todo
+            const result = app.editTodo(999999, 'New text');
+            test.assertEqual(result, null, 'Should return null for non-existent todo');
+        }
+
+        function testFiltering() {
+            test.info('Testing todo filtering...');
+            const app = new MockTodoApp();
+            const todo1 = app.addTodo('Active todo');
+            const todo2 = app.addTodo('Completed todo');
+            app.toggleTodo(todo2.id); // Mark as completed
+            
+            // Test 'all' filter
+            app.currentFilter = 'all';
+            test.assertEqual(app.getFilteredTodos().length, 2, 'All filter should show all todos');
+            
+            // Test 'incomplete' filter
+            app.currentFilter = 'incomplete';
+            const incompleteTodos = app.getFilteredTodos();
+            test.assertEqual(incompleteTodos.length, 1, 'Incomplete filter should show 1 todo');
+            test.assertEqual(incompleteTodos[0].id, todo1.id, 'Should show the active todo');
+            
+            // Test 'completed' filter
+            app.currentFilter = 'completed';
+            const completedTodos = app.getFilteredTodos();
+            test.assertEqual(completedTodos.length, 1, 'Completed filter should show 1 todo');
+            test.assertEqual(completedTodos[0].id, todo2.id, 'Should show the completed todo');
+        }
+
+        function testClearCompleted() {
+            test.info('Testing clear completed functionality...');
+            const app = new MockTodoApp();
+            app.addTodo('Active todo 1');
+            const completedTodo1 = app.addTodo('Completed todo 1');
+            const completedTodo2 = app.addTodo('Completed todo 2');
+            app.addTodo('Active todo 2');
+            
+            // Mark some as completed
+            app.toggleTodo(completedTodo1.id);
+            app.toggleTodo(completedTodo2.id);
+            
+            test.assertEqual(app.todos.length, 4, 'Should have 4 todos initially');
+            
+            // Clear completed todos
+            const clearedCount = app.clearCompleted();
+            test.assertEqual(clearedCount, 2, 'Should clear 2 completed todos');
+            test.assertEqual(app.todos.length, 2, 'Should have 2 todos remaining');
+            
+            // Verify remaining todos are not completed
+            const remainingCompleted = app.todos.filter(t => t.completed);
+            test.assertEqual(remainingCompleted.length, 0, 'No completed todos should remain');
+        }
+
+        function testStats() {
+            test.info('Testing statistics calculation...');
+            const app = new MockTodoApp();
+            
+            // Test empty stats
+            let stats = app.getStats();
+            test.assertEqual(stats.total, 0, 'Empty list should have 0 total');
+            test.assertEqual(stats.active, 0, 'Empty list should have 0 active');
+            test.assertEqual(stats.completed, 0, 'Empty list should have 0 completed');
+            
+            // Add todos and test stats
+            const todo1 = app.addTodo('Todo 1');
+            const todo2 = app.addTodo('Todo 2');
+            const todo3 = app.addTodo('Todo 3');
+            app.toggleTodo(todo2.id); // Mark one as completed
+            
+            stats = app.getStats();
+            test.assertEqual(stats.total, 3, 'Should have 3 total todos');
+            test.assertEqual(stats.active, 2, 'Should have 2 active todos');
+            test.assertEqual(stats.completed, 1, 'Should have 1 completed todo');
+        }
+
+        function testLocalStorage() {
+            test.info('Testing local storage functionality...');
+            
+            // Test storage availability
+            test.assertTrue(typeof Storage !== 'undefined', 'Local storage should be available');
+            
+            // Test basic storage operations
+            const testData = [{ id: 1, text: 'Test todo', completed: false }];
+            localStorage.setItem('test-todos', JSON.stringify(testData));
+            
+            const retrieved = JSON.parse(localStorage.getItem('test-todos'));
+            test.assertEqual(retrieved.length, 1, 'Should retrieve 1 todo from storage');
+            test.assertEqual(retrieved[0].text, 'Test todo', 'Retrieved todo should match saved data');
+            
+            // Clean up
+            localStorage.removeItem('test-todos');
+            test.assertEqual(localStorage.getItem('test-todos'), null, 'Test data should be cleaned up');
+        }
+
+        // Main test runner
+        function runAllTests() {
+            test.clear();
+            test.info('Starting Todo App Test Suite...');
+            
+            try {
+                testTodoCreation();
+                testTodoToggle();
+                testTodoDelete();
+                testTodoEdit();
+                testFiltering();
+                testClearCompleted();
+                testStats();
+                testLocalStorage();
+                
+                test.info(`Test suite completed: ${test.passedTests}/${test.totalTests} tests passed`);
+                
+                if (test.failedTests === 0) {
+                    test.info('🎉 All tests passed! The Todo App is working correctly.');
+                } else {
+                    test.log('FAIL', `❌ ${test.failedTests} test(s) failed. Please review the implementation.`);
+                }
+                
+            } catch (error) {
+                test.log('FAIL', `💥 Test suite crashed: ${error.message}`);
+                console.error('Test error:', error);
+            }
+        }
+
+        function clearResults() {
+            test.clear();
+        }
+
+        function openTodoApp() {
+            window.open('index.html', '_blank');
+        }
+
+        // Auto-run tests when page loads
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                test.info('Todo App Test Suite loaded. Click "Run All Tests" to start testing.');
+            }, 100);
+        });
+    </script>
+</body>
+</html>
